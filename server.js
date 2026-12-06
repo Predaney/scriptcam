@@ -10,7 +10,7 @@ const E = process.env;
   .forEach(function (k) { if (!E[k]) console.warn("Missing environment variable: " + k); });
 
 const db = createClient(E.SUPABASE_URL || "http://localhost", E.SUPABASE_SERVICE_KEY || "missing");
-const DAY = 864e5, TRIAL_DAYS = 7, PLAN_DAYS = 90;
+const DAY = 864e5, TRIAL_DAYS = 7, PLAN_DAYS = 30;
 const digits = function (s) { return String(s || "").replace(/\D/g, ""); };
 const sign = function (u) { return jwt.sign({ uid: u.id }, E.JWT_SECRET, { expiresIn: "30d" }); };
 
@@ -30,7 +30,7 @@ async function paystack(p, opts) {
   return r.json();
 }
 
-// Confirms a payment with Paystack, then adds 90 days. Safe to call more than once.
+// Confirms a payment with Paystack, then adds 30 days. Safe to call more than once.
 async function applyPayment(reference) {
   const { data: pay } = await db.from("payments").select().eq("reference", reference).maybeSingle();
   if (!pay || pay.status === "success") return;
@@ -122,4 +122,9 @@ app.get("/api/verify", auth, async function (req, res) {
   res.json({ user: pub(data) });
 });
 
+app.get("/api/config", function (req, res) {
+  res.json({ price: Number(E.PRICE_PESEWAS) / 100 });
+});
+
 app.listen(E.PORT || 3000, function () { console.log("Oracle ScriptCam server running"); });
+
