@@ -34,6 +34,13 @@ button.big{width:100%;margin-top:22px;font-size:1.1rem;padding:16px}
 .top button{padding:9px 14px}
 #banner{font-weight:600;color:var(--acc);margin-bottom:6px}
 .paybox{border:2px solid var(--acc);border-radius:12px;padding:14px;margin:12px 0}.paybox p{margin:6px 0 0}.paybox button.big{margin-top:12px}
+#welcome h1{margin-bottom:6px}#welcome h2{margin-top:8px;font-size:1.3rem}
+.steps{padding-left:22px;margin:16px 0}.steps li{margin:10px 0}
+.price{margin:22px 0;padding:22px 18px;border-radius:16px;background:var(--acc);color:var(--accInk);text-align:center}
+.price .free{font-family:"Bricolage Grotesque",system-ui,sans-serif;font-weight:800;font-size:2.2rem;line-height:1.1}
+.price .then{margin-top:6px;font-size:1.1rem}
+.terms{padding-left:20px}.terms li{margin:8px 0}
+.top div{display:flex;gap:8px}
 #stage{position:fixed;inset:0;background:#000;display:none;flex-direction:column}
 #stage.on{display:flex}
 #cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -80,8 +87,32 @@ a.dl{display:inline-block;margin-top:12px;padding:14px 18px;border-radius:12px;b
   <p class="note">Your first week is free. Log in from any phone or computer.</p>
 </div>
 
+<div class="wrap" id="welcome" hidden>
+  <h1>Welcome to Oracle ScriptCam</h1>
+  <p class="sub">Read your script while you record, without memorising a word.</p>
+  <ol class="steps">
+    <li><strong>Paste your script.</strong> Put each line on its own row, or paste a full paragraph.</li>
+    <li><strong>Pick how it reads.</strong> Scrolling up, line by line, or word by word, at your own pace.</li>
+    <li><strong>Record.</strong> Your script floats over the camera view and never appears in your video.</li>
+  </ol>
+  <div class="price">
+    <div class="free">7 days free</div>
+    <div class="then">then $1 a month<span id="cediNote"></span></div>
+  </div>
+  <h2>Plans and terms</h2>
+  <ul class="terms">
+    <li>Your first 7 days are free. You don’t need to pay to start.</li>
+    <li>After that, it costs $1 a month. You pay in cedis at checkout with mobile money, card or bank.</li>
+    <li>Each payment gives you 30 days. When they end, pay again to keep recording. If you pay early, your unused days carry over.</li>
+    <li>Right now, nothing renews automatically. You can stop any time by not paying again, and your access stays until the days you paid for run out.</li>
+    <li>Your videos stay on your phone. We never upload them, and we never save your scripts.</li>
+    <li>We keep your name, phone number, email and an encrypted password, only to run your account. We don’t sell your details.</li>
+  </ul>
+  <button class="big" id="go" type="button">Continue</button>
+</div>
+
 <div class="wrap" id="setup" hidden>
-  <div class="top"><h1>Oracle ScriptCam</h1><button class="ghost" id="out" type="button">Log out</button></div>
+  <div class="top"><h1>Oracle ScriptCam</h1><div><button class="ghost" id="terms" type="button">Plans</button><button class="ghost" id="out" type="button">Log out</button></div></div>
   <p class="sub" id="hello"></p>
   <div id="banner"></div>
   <div class="paybox" id="pay" hidden>
@@ -150,8 +181,8 @@ async function api(path,body){
 function saveToken(t){token=t;try{localStorage.setItem("osc_token",t)}catch(e){}}
 function digits(s){return s.replace(/[^\d]/g,"")}
 function daysLeft(d){return Math.max(0,Math.ceil((new Date(d)-Date.now())/864e5))}
-function enterApp(u){
-  me=u;$("auth").hidden=true;$("setup").hidden=false;
+function enterApp(u,isNew){
+  me=u;$("auth").hidden=true;$("welcome").hidden=!isNew;$("setup").hidden=!!isNew;
   $("hello").textContent="Hi, "+u.name.split(" ")[0]+". Paste a script and choose how it reads.";
   var b=$("banner");
   if(u.status==="trial"){b.textContent="Free trial: "+daysLeft(u.trialEndsAt)+" day(s) left.";$("pay").hidden=true}
@@ -169,7 +200,7 @@ $("fUp").addEventListener("submit",async function(e){
   if(pw.length<6){err.textContent="Your password needs at least 6 characters.";return}
   var j=await api("/api/signup",{name:name,phone:phone,email:mail,password:pw});
   if(!j._ok){err.textContent=j.error||"Something went wrong. Try again.";return}
-  saveToken(j.token);enterApp(j.user);
+  saveToken(j.token);enterApp(j.user,true);
 });
 $("fIn").addEventListener("submit",async function(e){
   e.preventDefault();var err=$("aerr");err.textContent="";
@@ -184,8 +215,11 @@ $("payBtn").onclick=async function(){
 };
 $("out").onclick=function(){
   token=null;me=null;try{localStorage.removeItem("osc_token")}catch(e){}
-  $("setup").hidden=true;$("auth").hidden=false;$("lPass").value="";$("tabIn").click();
+  $("setup").hidden=true;$("welcome").hidden=true;$("auth").hidden=false;$("lPass").value="";$("tabIn").click();
 };
+$("go").onclick=function(){$("welcome").hidden=true;$("setup").hidden=false;window.scrollTo(0,0)};
+$("terms").onclick=function(){$("setup").hidden=true;$("welcome").hidden=false;window.scrollTo(0,0)};
+api("/api/config").then(function(c){if(c&&c.price){$("cediNote").textContent=" (GH₵"+c.price+" at checkout)"}});
 (async function(){
   if(!token){return}
   var ref=new URLSearchParams(location.search).get("paid");
