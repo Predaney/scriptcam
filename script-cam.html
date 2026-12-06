@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>ScriptCam – read your script while you record</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f2fb;--ink:#17142e;--mute:#625d82;--card:#fff;--line:#d9d4ee;--acc:#5b3df5;--accInk:#fff;--hi:#ffd23f;--rec:#e5322d;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14122b;--ink:#f6f3fa;--mute:#a9a4cc;--card:#1e1b3d;--line:#38336b;--acc:#8d78ff;--accInk:#14122b}}
+:root[data-theme="dark"]{--bg:#14122b;--ink:#f6f3fa;--mute:#a9a4cc;--card:#1e1b3d;--line:#38336b;--acc:#8d78ff;--accInk:#14122b}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2{font-family:"Bricolage Grotesque",system-ui,sans-serif;margin:0;line-height:1.1}
+.wrap{max-width:640px;margin:0 auto;padding:24px 18px 40px}
+h1{font-size:2.1rem;font-weight:800}
+.sub{color:var(--mute);margin:8px 0 20px}
+label{display:block;font-weight:600;margin:16px 0 6px}
+textarea{width:100%;min-height:200px;padding:14px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:inherit;resize:vertical}
+textarea:focus,button:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.val{color:var(--mute);font-weight:400}
+button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:14px 18px;cursor:pointer;background:var(--acc);color:var(--accInk)}
+button.ghost{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+button.big{width:100%;margin-top:22px;font-size:1.1rem;padding:16px}
+.err{color:var(--rec);margin-top:12px;font-weight:600;min-height:1.5em}
+#stage{position:fixed;inset:0;background:#000;display:none;flex-direction:column}
+#stage.on{display:flex}
+#cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#cam.mirror{transform:scaleX(-1)}
+#prompter{position:relative;margin:calc(env(safe-area-inset-top,0px) + 10px) 10px 0;padding:14px 16px;border-radius:16px;background:rgba(10,8,30,.72);backdrop-filter:blur(6px);color:#fff;text-align:center;cursor:pointer;user-select:none;max-height:46%;overflow:hidden}
+#prompter .p,#prompter .n{opacity:.45;font-size:calc(var(--fs) * .6);margin:4px 0}
+#prompter .c{color:var(--hi);font-weight:700;font-size:var(--fs);line-height:1.25;margin:8px 0}
+#prompter .pos{font-size:.75rem;opacity:.6;margin-top:6px}
+#bar{position:relative;margin-top:auto;padding:14px 12px calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;gap:8px;justify-content:center;align-items:center;background:linear-gradient(transparent,rgba(0,0,0,.7))}
+#bar button{padding:12px 14px;background:rgba(255,255,255,.18);color:#fff;backdrop-filter:blur(4px)}
+#bar #rec{background:var(--rec);min-width:110px}
+#time{color:#fff;font-weight:700;font-variant-numeric:tabular-nums;min-width:48px;text-align:center}
+#result{display:none}
+#result.on{display:block}
+#result video{width:100%;border-radius:12px;background:#000;margin-top:12px}
+a.dl{display:inline-block;margin-top:12px;padding:14px 18px;border-radius:12px;background:var(--acc);color:var(--accInk);font-weight:700;text-decoration:none}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+</head>
+<body>
+<div class="wrap" id="setup">
+  <h1>ScriptCam</h1>
+  <p class="sub">Paste your script. Record yourself while it appears on screen, one line at a time.</p>
+  <label for="script">Your script</label>
+  <textarea id="script" placeholder="Paste your script here. Put each line on its own row, or write sentences and I’ll split them for you."></textarea>
+  <div class="row">
+    <div><label for="wpm">Reading pace <span class="val" id="wpmv">130 words/min</span></label><input type="range" id="wpm" min="60" max="220" value="130"></div>
+    <div><label for="fs">Text size <span class="val" id="fsv">30 px</span></label><input type="range" id="fs" min="18" max="48" value="30"></div>
+  </div>
+  <button class="big" id="start">Open camera</button>
+  <div class="err" id="err" role="alert"></div>
+  <div id="result">
+    <h2>Your recording</h2>
+    <video id="playback" controls playsinline></video>
+    <a class="dl" id="dl" download="scriptcam-video.webm">Download video</a>
+    <p class="sub">If the download button does nothing, press and hold the video to save it.</p>
+  </div>
+</div>
+
+<div id="stage">
+  <video id="cam" class="mirror" autoplay muted playsinline></video>
+  <div id="prompter" title="Tap for the next line"><div class="p" id="lp"></div><div class="c" id="lc"></div><div class="n" id="ln"></div><div class="pos" id="lpos"></div></div>
+  <div id="bar">
+    <button id="back" aria-label="Back to script">Back</button>
+    <button id="prev" aria-label="Previous line">Prev</button>
+    <button id="play" aria-label="Auto scroll">Auto: off</button>
+    <button id="next" aria-label="Next line">Next</button>
+    <span id="time">0:00</span>
+    <button id="rec">Record</button>
+    <button id="flip" aria-label="Switch camera">Flip</button>
+  </div>
+</div>
+
+<script>
+var $=function(id){return document.getElementById(id)};
+var lines=[],idx=0,auto=false,tmo=null,stream=null,rec=null,chunks=[],t0=0,tick=null,facing="user",recording=false;
+
+function splitScript(t){
+  var l=t.split(/\n+/).map(function(s){return s.trim()}).filter(Boolean);
+  if(l.length<3){
+    var m=t.replace(/\s+/g," ").match(/[^.!?]+[.!?]*/g);
+    if(m){l=m.map(function(s){return s.trim()}).filter(Boolean)}
+  }
+  return l;
+}
+function show(){
+  $("lp").textContent=lines[idx-1]||"";
+  $("lc").textContent=lines[idx]||"";
+  $("ln").textContent=lines[idx+1]||"";
+  $("lpos").textContent=(idx+1)+" of "+lines.length;
+}
+function go(d){
+  var n=idx+d;
+  if(n<0||n>=lines.length){if(n>=lines.length){setAuto(false)}return}
+  idx=n;show();if(auto){schedule()}
+}
+function schedule(){
+  clearTimeout(tmo);
+  var words=(lines[idx]||"").split(/\s+/).length;
+  var ms=Math.max(1500,words/Number($("wpm").value)*60000+500);
+  tmo=setTimeout(function(){go(1)},ms);
+}
+function setAuto(on){
+  auto=on;clearTimeout(tmo);
+  $("play").textContent=on?"Auto: on":"Auto: off";
+  if(on){schedule()}
+}
+function fmt(s){return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+
+async function openCam(){
+  if(stream){stream.getTracks().forEach(function(t){t.stop()})}
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1280},height:{ideal:720}},audio:true});
+  $("cam").srcObject=stream;
+  $("cam").className=facing==="user"?"mirror":"";
+}
+$("start").onclick=async function(){
+  var text=$("script").value.trim();
+  $("err").textContent="";
+  if(!text){$("err").textContent="Paste your script first.";return}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$("err").textContent="This browser can’t open the camera. Try Chrome or Safari on your phone.";return}
+  lines=splitScript(text);idx=0;
+  document.documentElement.style.setProperty("--fs",$("fs").value+"px");
+  try{await openCam()}catch(e){$("err").textContent="Camera or microphone blocked. Allow access in your browser settings, then try again.";return}
+  show();$("stage").className="on";
+};
+$("back").onclick=function(){
+  setAuto(false);if(recording){stopRec()}
+  if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}
+  $("stage").className="";
+};
+$("prev").onclick=function(){go(-1)};
+$("next").onclick=function(){go(1)};
+$("prompter").onclick=function(){go(1)};
+$("play").onclick=function(){setAuto(!auto)};
+$("flip").onclick=async function(){
+  if(recording){return}
+  facing=facing==="user"?"environment":"user";
+  try{await openCam()}catch(e){facing=facing==="user"?"environment":"user"}
+};
+$("wpm").oninput=function(){$("wpmv").textContent=this.value+" words/min"};
+$("fs").oninput=function(){$("fsv").textContent=this.value+" px"};
+
+function startRec(){
+  if(typeof MediaRecorder==="undefined"){$("err").textContent="Recording isn’t supported in this browser.";return}
+  chunks=[];
+  var types=["video/mp4","video/webm;codecs=vp9,opus","video/webm"];
+  var mt=types.find(function(t){return MediaRecorder.isTypeSupported(t)})||"";
+  rec=new MediaRecorder(stream,mt?{mimeType:mt}:undefined);
+  rec.ondataavailable=function(e){if(e.data.size){chunks.push(e.data)}};
+  rec.onstop=function(){
+    var type=rec.mimeType||"video/webm";
+    var blob=new Blob(chunks,{type:type});
+    var url=URL.createObjectURL(blob);
+    $("playback").src=url;$("dl").href=url;
+    $("dl").download="scriptcam-video."+(type.indexOf("mp4")>-1?"mp4":"webm");
+    $("result").className="on";
+  };
+  rec.start(1000);recording=true;t0=Date.now();
+  $("rec").textContent="Stop";
+  tick=setInterval(function(){$("time").textContent=fmt(Math.floor((Date.now()-t0)/1000))},500);
+  idx=0;show();setAuto(true);
+}
+function stopRec(){
+  recording=false;clearInterval(tick);setAuto(false);
+  $("rec").textContent="Record";
+  if(rec&&rec.state!=="inactive"){rec.stop()}
+}
+$("rec").onclick=function(){
+  if(recording){stopRec();$("back").click()}else{startRec()}
+};
+</script>
+</body>
+</html>
