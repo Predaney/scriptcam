@@ -1,0 +1,327 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Oracle ScriptCam</title>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f2fb;--ink:#17142e;--mute:#625d82;--card:#fff;--line:#d9d4ee;--acc:#5b3df5;--accInk:#fff;--hi:#ffd23f;--rec:#e5322d;--fs:30px;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#14122b;--ink:#f6f3fa;--mute:#a9a4cc;--card:#1e1b3d;--line:#38336b;--acc:#8d78ff;--accInk:#14122b}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+h1,h2{font-family:"Bricolage Grotesque",system-ui,sans-serif;margin:0;line-height:1.1}
+.wrap{max-width:640px;margin:0 auto;padding:24px 18px 40px}
+h1{font-size:2.1rem;font-weight:800}
+.sub{color:var(--mute);margin:8px 0 20px}
+label{display:block;font-weight:600;margin:14px 0 6px}
+textarea,input[type=text],input[type=email],input[type=tel],input[type=password],select{width:100%;padding:13px 14px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:inherit}
+textarea{min-height:190px;resize:vertical}
+textarea:focus,input:focus,select:focus,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.val{color:var(--mute);font-weight:400}
+button{font:inherit;font-weight:700;border:0;border-radius:12px;padding:14px 18px;cursor:pointer;background:var(--acc);color:var(--accInk)}
+button.ghost{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+button.big{width:100%;margin-top:22px;font-size:1.1rem;padding:16px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 6px}
+.tabs button{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.tabs button.on{background:var(--acc);color:var(--accInk);border-color:var(--acc)}
+.err{color:var(--rec);margin-top:12px;font-weight:600;min-height:1.5em}
+.note{color:var(--mute);font-size:.9rem;margin-top:14px}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:6px}
+.top button{padding:9px 14px}
+#banner{font-weight:600;color:var(--acc);margin-bottom:6px}
+.paybox{border:2px solid var(--acc);border-radius:12px;padding:14px;margin:12px 0}.paybox p{margin:6px 0 0}.paybox button.big{margin-top:12px}
+#stage{position:fixed;inset:0;background:#000;display:none;flex-direction:column}
+#stage.on{display:flex}
+#cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#cam.mirror{transform:scaleX(-1)}
+#prompter{position:relative;margin:calc(env(safe-area-inset-top,0px) + 10px) 10px 0;padding:14px 16px;border-radius:16px;background:rgba(10,8,30,.74);backdrop-filter:blur(6px);color:#fff;text-align:center;cursor:pointer;user-select:none;max-height:50%;overflow:hidden}
+#prompter .p,#prompter .n{opacity:.45;font-size:calc(var(--fs) * .6);margin:4px 0}
+#prompter .c{color:var(--hi);font-weight:700;font-size:var(--fs);line-height:1.35;margin:8px 0}
+#prompter .c span.d{opacity:.45}
+#prompter .c span.on{background:var(--hi);color:#14122b;border-radius:6px;padding:0 4px}
+#prompter .pos{font-size:.75rem;opacity:.6;margin-top:6px}
+#sv{display:none;position:relative;overflow:hidden;height:40vh;font-size:var(--fs);line-height:1.5;font-weight:700}
+#sv::after{content:"";position:absolute;left:0;right:0;top:26%;height:1.6em;background:rgba(255,210,63,.16);border-top:2px solid var(--hi);border-bottom:2px solid var(--hi);pointer-events:none}
+#ptrack{position:absolute;left:0;right:0;top:0;padding:0 8px;will-change:transform}
+#ptrack div{margin:.35em 0}
+#prompter.m-scroll .p,#prompter.m-scroll .c,#prompter.m-scroll .n,#prompter.m-scroll .pos{display:none}
+#prompter.m-scroll #sv{display:block}
+#bar{position:relative;margin-top:auto;padding:14px 12px calc(env(safe-area-inset-bottom,0px) + 14px);display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap;background:linear-gradient(transparent,rgba(0,0,0,.7))}
+#bar button{padding:12px 14px;background:rgba(255,255,255,.18);color:#fff;backdrop-filter:blur(4px)}
+#bar #rec{background:var(--rec);min-width:110px}
+#time{color:#fff;font-weight:700;font-variant-numeric:tabular-nums;min-width:48px;text-align:center}
+#result video{width:100%;border-radius:12px;background:#000;margin-top:12px}
+a.dl{display:inline-block;margin-top:12px;padding:14px 18px;border-radius:12px;background:var(--acc);color:var(--accInk);font-weight:700;text-decoration:none}
+</style>
+</head>
+<body>
+
+<div class="wrap" id="auth">
+  <h1>Oracle ScriptCam</h1>
+  <p class="sub">Read your script while you record. Create an account to get started.</p>
+  <div class="tabs"><button id="tabUp" class="on" type="button">Create account</button><button id="tabIn" type="button">Log in</button></div>
+  <form id="fUp" novalidate>
+    <label for="uName">Full name</label><input id="uName" type="text" autocomplete="name">
+    <label for="uPhone">Phone number</label><input id="uPhone" type="tel" autocomplete="tel" placeholder="e.g. 024 123 4567">
+    <label for="uMail">Email</label><input id="uMail" type="email" autocomplete="email">
+    <label for="uPass">Password (at least 6 characters)</label><input id="uPass" type="password" autocomplete="new-password">
+    <button class="big" type="submit">Create account</button>
+  </form>
+  <form id="fIn" hidden novalidate>
+    <label for="lId">Email or phone number</label><input id="lId" type="text" autocomplete="username">
+    <label for="lPass">Password</label><input id="lPass" type="password" autocomplete="current-password">
+    <button class="big" type="submit">Log in</button>
+  </form>
+  <div class="err" id="aerr" role="alert"></div>
+  <p class="note">Your first week is free. Log in from any phone or computer.</p>
+</div>
+
+<div class="wrap" id="setup" hidden>
+  <div class="top"><h1>Oracle ScriptCam</h1><button class="ghost" id="out" type="button">Log out</button></div>
+  <p class="sub" id="hello"></p>
+  <div id="banner"></div>
+  <div class="paybox" id="pay" hidden>
+    <strong>Keep recording with Oracle ScriptCam.</strong>
+    <p>Pay each month with mobile money, card or bank.</p>
+    <button class="big" id="payBtn" type="button">Subscribe for 1 month</button>
+    <div class="err" id="perr" role="alert"></div>
+  </div>
+  <label for="script">Your script</label>
+  <textarea id="script" placeholder="Paste your script here. Put each line on its own row, or write sentences and I’ll split them for you."></textarea>
+  <label for="mode">How should it read?</label>
+  <select id="mode">
+    <option value="scroll">Scrolling up (classic teleprompter)</option>
+    <option value="line">Line by line (highlight moves down)</option>
+    <option value="word">Word by word</option>
+  </select>
+  <div class="row">
+    <div><label for="wpm">Reading pace <span class="val" id="wpmv">130 words/min</span></label><input type="range" id="wpm" min="60" max="220" value="130"></div>
+    <div><label for="fs">Text size <span class="val" id="fsv">30 px</span></label><input type="range" id="fs" min="18" max="48" value="30"></div>
+  </div>
+  <button class="big" id="start" type="button">Open camera</button>
+  <div class="err" id="err" role="alert"></div>
+  <div id="result" hidden>
+    <h2>Your recording</h2>
+    <video id="playback" controls playsinline></video>
+    <a class="dl" id="dl" download="scriptcam-video.mp4">Download video</a>
+    <p class="note">If the download button does nothing, press and hold the video to save it.</p>
+  </div>
+</div>
+
+<div id="stage">
+  <video id="cam" class="mirror" autoplay muted playsinline></video>
+  <div id="prompter" title="Tap to move forward">
+    <div class="p" id="lp"></div><div class="c" id="lc"></div><div class="n" id="ln"></div><div class="pos" id="lpos"></div>
+    <div id="sv"><div id="ptrack"></div></div>
+  </div>
+  <div id="bar">
+    <button id="back" type="button">Back</button>
+    <button id="prev" type="button">Prev</button>
+    <button id="play" type="button">Play</button>
+    <button id="next" type="button">Next</button>
+    <span id="time">0:00</span>
+    <button id="rec" type="button">Record</button>
+    <button id="flip" type="button">Flip</button>
+  </div>
+</div>
+
+<script>
+var $=function(i){return document.getElementById(i)};
+var lines=[],words=[],idx=0,widx=0,auto=false,tmo=null,raf=null,last=0,y=0,H=0,speed=0,mode="scroll";
+var stream=null,rec=null,chunks=[],t0=0,tick=null,facing="user",recording=false;
+
+/* ---------- accounts and payment (server) ---------- */
+var token=null,me=null;
+try{token=localStorage.getItem("osc_token")}catch(e){}
+async function api(path,body){
+  var o={headers:{"Content-Type":"application/json"}};
+  if(token){o.headers.Authorization="Bearer "+token}
+  if(body){o.method="POST";o.body=JSON.stringify(body)}
+  try{
+    var r=await fetch(path,o);
+    var j=await r.json().catch(function(){return{}});
+    j._ok=r.ok;j._status=r.status;return j;
+  }catch(e){return{_ok:false,error:"No internet connection. Try again."}}
+}
+function saveToken(t){token=t;try{localStorage.setItem("osc_token",t)}catch(e){}}
+function digits(s){return s.replace(/[^\d]/g,"")}
+function daysLeft(d){return Math.max(0,Math.ceil((new Date(d)-Date.now())/864e5))}
+function enterApp(u){
+  me=u;$("auth").hidden=true;$("setup").hidden=false;
+  $("hello").textContent="Hi, "+u.name.split(" ")[0]+". Paste a script and choose how it reads.";
+  var b=$("banner");
+  if(u.status==="trial"){b.textContent="Free trial: "+daysLeft(u.trialEndsAt)+" day(s) left.";$("pay").hidden=true}
+  else if(u.status==="active"){b.textContent="Subscription active until "+new Date(u.accessUntil).toLocaleDateString()+".";$("pay").hidden=true}
+  else{b.textContent="Your free week has ended.";$("pay").hidden=false}
+}
+$("tabUp").onclick=function(){$("fUp").hidden=false;$("fIn").hidden=true;$("tabUp").className="on";$("tabIn").className="";$("aerr").textContent=""};
+$("tabIn").onclick=function(){$("fUp").hidden=true;$("fIn").hidden=false;$("tabIn").className="on";$("tabUp").className="";$("aerr").textContent=""};
+$("fUp").addEventListener("submit",async function(e){
+  e.preventDefault();var err=$("aerr");err.textContent="";
+  var name=$("uName").value.trim(),phone=$("uPhone").value.trim(),mail=$("uMail").value.trim().toLowerCase(),pw=$("uPass").value;
+  if(name.length<2){err.textContent="Enter your full name.";return}
+  if(digits(phone).length<9||digits(phone).length>15){err.textContent="Enter a valid phone number.";return}
+  if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(mail)){err.textContent="Enter a valid email address.";return}
+  if(pw.length<6){err.textContent="Your password needs at least 6 characters.";return}
+  var j=await api("/api/signup",{name:name,phone:phone,email:mail,password:pw});
+  if(!j._ok){err.textContent=j.error||"Something went wrong. Try again.";return}
+  saveToken(j.token);enterApp(j.user);
+});
+$("fIn").addEventListener("submit",async function(e){
+  e.preventDefault();var err=$("aerr");err.textContent="";
+  var j=await api("/api/login",{id:$("lId").value.trim(),password:$("lPass").value});
+  if(!j._ok){err.textContent=j.error||"Something went wrong. Try again.";return}
+  saveToken(j.token);enterApp(j.user);
+});
+$("payBtn").onclick=async function(){
+  var btn=this;btn.disabled=true;$("perr").textContent="";
+  var j=await api("/api/pay",{});
+  if(j._ok&&j.url){location.href=j.url}else{$("perr").textContent=j.error||"Couldn’t start the payment. Try again.";btn.disabled=false}
+};
+$("out").onclick=function(){
+  token=null;me=null;try{localStorage.removeItem("osc_token")}catch(e){}
+  $("setup").hidden=true;$("auth").hidden=false;$("lPass").value="";$("tabIn").click();
+};
+(async function(){
+  if(!token){return}
+  var ref=new URLSearchParams(location.search).get("paid");
+  var j=ref?await api("/api/verify?reference="+encodeURIComponent(ref)):await api("/api/me");
+  if(ref){history.replaceState(null,"",location.pathname)}
+  if(j._ok&&j.user){enterApp(j.user)}
+  else if(j._status===401){token=null;try{localStorage.removeItem("osc_token")}catch(e){}}
+})();
+
+/* ---------- script reading ---------- */
+function splitScript(t){
+  var l=t.split(/\n+/).map(function(s){return s.trim()}).filter(Boolean);
+  if(l.length<3){var m=t.replace(/\s+/g," ").match(/[^.!?]+[.!?]*/g);if(m){l=m.map(function(s){return s.trim()}).filter(Boolean)}}
+  return l;
+}
+function render(){
+  if(mode==="scroll"){$("ptrack").style.transform="translateY("+y+"px)";return}
+  $("lp").textContent=lines[idx-1]||"";
+  $("ln").textContent=lines[idx+1]||"";
+  var c=$("lc");c.textContent="";
+  if(mode==="word"){
+    words[idx].forEach(function(w,i){var s=document.createElement("span");s.textContent=w+" ";s.className=i<widx?"d":(i===widx?"on":"");c.appendChild(s)});
+  }else{c.textContent=lines[idx]||""}
+  $("lpos").textContent=(idx+1)+" of "+lines.length;
+}
+function resetPos(){idx=0;widx=0;H=$("sv").clientHeight;y=H;render()}
+function step(d){
+  if(mode==="scroll"){y+=(d>0?-1:1)*$("sv").clientHeight*0.3;render();return}
+  if(mode==="line"){
+    var n=idx+d;
+    if(n<0){return}
+    if(n>=lines.length){setAuto(false);return}
+    idx=n;widx=0;
+  }else{
+    widx+=d;
+    if(widx>=words[idx].length){
+      if(idx+1>=lines.length){widx=words[idx].length-1;setAuto(false);render();return}
+      idx++;widx=0;
+    }else if(widx<0){
+      if(idx===0){widx=0}else{idx--;widx=words[idx].length-1}
+    }
+  }
+  render();if(auto){schedule()}
+}
+function schedule(){
+  clearTimeout(tmo);
+  var w=Number($("wpm").value),ms;
+  if(mode==="word"){var cw=words[idx][widx]||"";ms=60000/w+(/[.!?]$/.test(cw)?350:/[,;:]$/.test(cw)?150:0)}
+  else{ms=Math.max(1500,words[idx].length/w*60000+500)}
+  tmo=setTimeout(function(){step(1)},ms);
+}
+function loop(ts){
+  if(!auto){return}
+  if(!last){last=ts}
+  y-=speed*(ts-last)/1000;last=ts;render();
+  if(y<-$("ptrack").offsetHeight){setAuto(false);return}
+  raf=requestAnimationFrame(loop);
+}
+function setAuto(on){
+  auto=on;clearTimeout(tmo);cancelAnimationFrame(raf);
+  $("play").textContent=on?"Pause":"Play";
+  if(!on){return}
+  if(mode==="scroll"){
+    var total=words.reduce(function(a,w){return a+w.length},0);
+    speed=($("sv").clientHeight+$("ptrack").offsetHeight)/Math.max(5,total/Number($("wpm").value)*60);
+    last=0;raf=requestAnimationFrame(loop);
+  }else{schedule()}
+}
+function fmt(s){return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
+
+/* ---------- camera and recording ---------- */
+async function openCam(){
+  if(stream){stream.getTracks().forEach(function(t){t.stop()})}
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1280},height:{ideal:720}},audio:true});
+  $("cam").srcObject=stream;
+  $("cam").className=facing==="user"?"mirror":"";
+}
+$("start").onclick=async function(){
+  var text=$("script").value.trim();
+  $("err").textContent="";
+  if(me&&me.status==="expired"){$("err").textContent="Your free week has ended. Subscribe below to keep recording.";return}
+  if(!text){$("err").textContent="Paste your script first.";return}
+  if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$("err").textContent="This browser can’t open the camera. Try Safari or Chrome on your phone.";return}
+  lines=splitScript(text);
+  words=lines.map(function(l){return l.split(/\s+/)});
+  mode=$("mode").value;
+  document.documentElement.style.setProperty("--fs",$("fs").value+"px");
+  try{await openCam()}catch(e){$("err").textContent="Camera or microphone blocked. Allow access in your browser settings, then try again.";return}
+  var tr=$("ptrack");tr.textContent="";
+  lines.forEach(function(l){var d=document.createElement("div");d.textContent=l;tr.appendChild(d)});
+  $("prompter").className=mode==="scroll"?"m-scroll":"";
+  $("stage").className="on";
+  resetPos();
+};
+$("back").onclick=function(){
+  setAuto(false);if(recording){stopRec()}
+  if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}
+  $("stage").className="";
+};
+$("prev").onclick=function(){step(-1)};
+$("next").onclick=function(){step(1)};
+$("prompter").onclick=function(){step(1)};
+$("play").onclick=function(){setAuto(!auto)};
+$("flip").onclick=async function(){
+  if(recording){return}
+  facing=facing==="user"?"environment":"user";
+  try{await openCam()}catch(e){facing=facing==="user"?"environment":"user"}
+};
+$("wpm").oninput=function(){$("wpmv").textContent=this.value+" words/min"};
+$("fs").oninput=function(){$("fsv").textContent=this.value+" px"};
+
+function startRec(){
+  if(typeof MediaRecorder==="undefined"){$("err").textContent="Recording isn’t supported in this browser.";return}
+  chunks=[];
+  var types=["video/mp4","video/webm;codecs=vp9,opus","video/webm"];
+  var mt=types.find(function(t){return MediaRecorder.isTypeSupported(t)})||"";
+  rec=new MediaRecorder(stream,mt?{mimeType:mt}:undefined);
+  rec.ondataavailable=function(e){if(e.data.size){chunks.push(e.data)}};
+  rec.onstop=function(){
+    var type=rec.mimeType||"video/webm";
+    var url=URL.createObjectURL(new Blob(chunks,{type:type}));
+    $("playback").src=url;$("dl").href=url;
+    $("dl").download="scriptcam-video."+(type.indexOf("mp4")>-1?"mp4":"webm");
+    $("result").hidden=false;
+  };
+  rec.start(1000);recording=true;t0=Date.now();
+  $("rec").textContent="Stop";
+  tick=setInterval(function(){$("time").textContent=fmt(Math.floor((Date.now()-t0)/1000))},500);
+  resetPos();setAuto(true);
+}
+function stopRec(){
+  recording=false;clearInterval(tick);setAuto(false);
+  $("rec").textContent="Record";
+  if(rec&&rec.state!=="inactive"){rec.stop()}
+}
+$("rec").onclick=function(){if(recording){stopRec();$("back").click()}else{startRec()}};
+</script>
+</body>
+</html>
