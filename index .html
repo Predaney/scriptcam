@@ -16,7 +16,7 @@ h1,h2{font-family:"Bricolage Grotesque",system-ui,sans-serif;margin:0;line-heigh
 h1{font-size:2.1rem;font-weight:800}
 .sub{color:var(--mute);margin:8px 0 20px}
 label{display:block;font-weight:600;margin:14px 0 6px}
-textarea,input[type=text],input[type=email],input[type=tel],input[type=password],select{width:100%;padding:13px 14px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:inherit}
+textarea,input[type=text],input[type=email],input[type=tel],input[type=password],input[type=number],select{width:100%;padding:13px 14px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);font:inherit}
 textarea{min-height:190px;resize:vertical}
 textarea:focus,input:focus,select:focus,button:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:16px}
@@ -46,6 +46,7 @@ button.big{width:100%;margin-top:22px;font-size:1.1rem;padding:16px}
 .dots{display:flex;justify-content:center;gap:8px;margin:18px 0}.dots span{width:9px;height:9px;border-radius:5px;background:var(--line)}.dots span.on{background:var(--acc);width:24px}
 .nav{display:grid;grid-template-columns:1fr 2fr;gap:12px}.link{background:none;color:var(--mute);width:100%;margin-top:6px}
 .i-acc{fill:var(--acc)}.i-card{fill:var(--card);stroke:var(--line);stroke-width:2}.i-line{fill:var(--line)}.i-hi{fill:var(--hi)}.i-rec{fill:var(--rec)}.i-dark{fill:#14122b}.i-glass{fill:rgba(255,255,255,.16)}.i-t{fill:var(--mute);font:600 11px system-ui,sans-serif;text-anchor:middle}
+#qual{color:#fff;opacity:.8;font-size:.75rem;font-weight:600}
 #stage{position:fixed;inset:0;background:#000;display:none;flex-direction:column}
 #stage.on{display:flex}
 #cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -146,10 +147,21 @@ a.dl{display:inline-block;margin-top:12px;padding:14px 18px;border-radius:12px;b
     <option value="line">Line by line (highlight moves down)</option>
     <option value="word">Word by word</option>
   </select>
+  <label for="quality">Video quality</label>
+  <select id="quality">
+    <option value="1080">Best quality (1080p)</option>
+    <option value="720">Data saver (720p, smaller files)</option>
+  </select>
+  <label for="sp">Set the speed by</label>
+  <select id="sp">
+    <option value="word">Seconds per word</option>
+    <option value="total">Total time for the whole script</option>
+  </select>
   <div class="row">
-    <div><label for="wpm">Reading pace <span class="val" id="wpmv">130 words/min</span></label><input type="range" id="wpm" min="60" max="220" value="130"></div>
+    <div><label for="spv" id="spl">Seconds per word</label><input type="number" id="spv" inputmode="decimal" min="0.1" max="3600" step="0.1" value="0.5"></div>
     <div><label for="fs">Text size <span class="val" id="fsv">30 px</span></label><input type="range" id="fs" min="18" max="48" value="30"></div>
   </div>
+  <p class="note" id="sphint">Example: 3 means each word stays for 3 seconds.</p>
   <button class="big" id="start" type="button">Open camera</button>
   <div class="err" id="err" role="alert"></div>
   <div id="result" hidden>
@@ -171,7 +183,7 @@ a.dl{display:inline-block;margin-top:12px;padding:14px 18px;border-radius:12px;b
     <button id="prev" type="button">Prev</button>
     <button id="play" type="button">Play</button>
     <button id="next" type="button">Next</button>
-    <span id="time">0:00</span>
+    <span id="time">0:00</span><span id="qual"></span>
     <button id="rec" type="button">Record</button>
     <button id="flip" type="button">Flip</button>
   </div>
@@ -296,11 +308,19 @@ function step(d){
   }
   render();if(auto){schedule()}
 }
+function secPerWord(){
+  var v=Number($("spv").value)||0;
+  if($("sp").value==="total"){
+    var total=words.reduce(function(a,w){return a+w.length},0);
+    return total?Math.max(0.05,v/total):1;
+  }
+  return Math.max(0.05,v);
+}
 function schedule(){
   clearTimeout(tmo);
-  var w=Number($("wpm").value),ms;
-  if(mode==="word"){var cw=words[idx][widx]||"";ms=60000/w+(/[.!?]$/.test(cw)?350:/[,;:]$/.test(cw)?150:0)}
-  else{ms=Math.max(1500,words[idx].length/w*60000+500)}
+  var spw=secPerWord(),ms;
+  if(mode==="word"){ms=spw*1000}
+  else{ms=Math.max(500,words[idx].length*spw*1000)}
   tmo=setTimeout(function(){step(1)},ms);
 }
 function loop(ts){
@@ -316,16 +336,26 @@ function setAuto(on){
   if(!on){return}
   if(mode==="scroll"){
     var total=words.reduce(function(a,w){return a+w.length},0);
-    speed=($("sv").clientHeight+$("ptrack").offsetHeight)/Math.max(5,total/Number($("wpm").value)*60);
+    speed=($("sv").clientHeight+$("ptrack").offsetHeight)/Math.max(1,total*secPerWord());
     last=0;raf=requestAnimationFrame(loop);
   }else{schedule()}
 }
 function fmt(s){return Math.floor(s/60)+":"+String(s%60).padStart(2,"0")}
 
 /* ---------- camera and recording ---------- */
+var wake=null;
+async function keepAwake(on){
+  try{
+    if(on&&navigator.wakeLock){wake=await navigator.wakeLock.request("screen")}
+    else if(wake){await wake.release();wake=null}
+  }catch(e){}
+}
 async function openCam(){
   if(stream){stream.getTracks().forEach(function(t){t.stop()})}
-  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:1280},height:{ideal:720}},audio:true});
+  var q=Number($("quality").value)||1080;
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:q===1080?1920:1280},height:{ideal:q},frameRate:{ideal:30}},audio:{echoCancellation:true,noiseSuppression:true,autoGainControl:true}});
+  var st=stream.getVideoTracks()[0].getSettings();
+  $("qual").textContent=(st.width&&st.height)?Math.min(st.width,st.height)+"p":"";
   $("cam").srcObject=stream;
   $("cam").className=facing==="user"?"mirror":"";
 }
@@ -334,6 +364,7 @@ $("start").onclick=async function(){
   $("err").textContent="";
   if(me&&me.status==="expired"){$("err").textContent="Your free week has ended. Subscribe below to keep recording.";return}
   if(!text){$("err").textContent="Paste your script first.";return}
+  if(!(Number($("spv").value)>0)){$("err").textContent="Enter a time bigger than 0.";return}
   if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$("err").textContent="This browser can’t open the camera. Try Safari or Chrome on your phone.";return}
   lines=splitScript(text);
   words=lines.map(function(l){return l.split(/\s+/)});
@@ -344,12 +375,14 @@ $("start").onclick=async function(){
   lines.forEach(function(l){var d=document.createElement("div");d.textContent=l;tr.appendChild(d)});
   $("prompter").className=mode==="scroll"?"m-scroll":"";
   $("stage").className="on";
+  keepAwake(true);
   resetPos();
 };
 $("back").onclick=function(){
   setAuto(false);if(recording){stopRec()}
   if(stream){stream.getTracks().forEach(function(t){t.stop()});stream=null}
   $("stage").className="";
+  keepAwake(false);
 };
 $("prev").onclick=function(){step(-1)};
 $("next").onclick=function(){step(1)};
@@ -360,7 +393,12 @@ $("flip").onclick=async function(){
   facing=facing==="user"?"environment":"user";
   try{await openCam()}catch(e){facing=facing==="user"?"environment":"user"}
 };
-$("wpm").oninput=function(){$("wpmv").textContent=this.value+" words/min"};
+$("sp").onchange=function(){
+  var t=this.value==="total";
+  $("spl").textContent=t?"Total time (seconds)":"Seconds per word";
+  $("spv").value=t?"60":"0.5";$("spv").step=t?"1":"0.1";
+  $("sphint").textContent=t?"Example: 60 means the whole script takes one minute.":"Example: 3 means each word stays for 3 seconds.";
+};
 $("fs").oninput=function(){$("fsv").textContent=this.value+" px"};
 
 function startRec(){
@@ -368,7 +406,9 @@ function startRec(){
   chunks=[];
   var types=["video/mp4","video/webm;codecs=vp9,opus","video/webm"];
   var mt=types.find(function(t){return MediaRecorder.isTypeSupported(t)})||"";
-  rec=new MediaRecorder(stream,mt?{mimeType:mt}:undefined);
+  var ro={videoBitsPerSecond:Number($("quality").value)===1080?8000000:4000000,audioBitsPerSecond:128000};
+  if(mt){ro.mimeType=mt}
+  rec=new MediaRecorder(stream,ro);
   rec.ondataavailable=function(e){if(e.data.size){chunks.push(e.data)}};
   rec.onstop=function(){
     var type=rec.mimeType||"video/webm";
