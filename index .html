@@ -41,6 +41,11 @@ button.big{width:100%;margin-top:22px;font-size:1.1rem;padding:16px}
 .price .then{margin-top:6px;font-size:1.1rem}
 .terms{padding-left:20px}.terms li{margin:8px 0}
 .top div{display:flex;gap:8px}
+.slide{text-align:center}.slide svg{width:100%;max-width:300px;height:auto;margin:6px auto 4px;display:block}
+.slide h2{font-size:1.7rem;margin:6px 0}.slide p{color:var(--mute);margin:8px auto;max-width:44ch}.slide .terms{text-align:left}
+.dots{display:flex;justify-content:center;gap:8px;margin:18px 0}.dots span{width:9px;height:9px;border-radius:5px;background:var(--line)}.dots span.on{background:var(--acc);width:24px}
+.nav{display:grid;grid-template-columns:1fr 2fr;gap:12px}.link{background:none;color:var(--mute);width:100%;margin-top:6px}
+.i-acc{fill:var(--acc)}.i-card{fill:var(--card);stroke:var(--line);stroke-width:2}.i-line{fill:var(--line)}.i-hi{fill:var(--hi)}.i-rec{fill:var(--rec)}.i-dark{fill:#14122b}.i-glass{fill:rgba(255,255,255,.16)}.i-t{fill:var(--mute);font:600 11px system-ui,sans-serif;text-anchor:middle}
 #stage{position:fixed;inset:0;background:#000;display:none;flex-direction:column}
 #stage.on{display:flex}
 #cam{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
@@ -88,27 +93,39 @@ a.dl{display:inline-block;margin-top:12px;padding:14px 18px;border-radius:12px;b
 </div>
 
 <div class="wrap" id="welcome" hidden>
-  <h1>Welcome to Oracle ScriptCam</h1>
-  <p class="sub">Read your script while you record, without memorising a word.</p>
-  <ol class="steps">
-    <li><strong>Paste your script.</strong> Put each line on its own row, or paste a full paragraph.</li>
-    <li><strong>Pick how it reads.</strong> Scrolling up, line by line, or word by word, at your own pace.</li>
-    <li><strong>Record.</strong> Your script floats over the camera view and never appears in your video.</li>
-  </ol>
-  <div class="price">
-    <div class="free">7 days free</div>
-    <div class="then">then $1 a month<span id="cediNote"></span></div>
+  <div class="slide">
+    <svg viewBox="0 0 240 150" role="img" aria-label="A script on a page"><rect class="i-card" x="50" y="15" width="140" height="120" rx="12"/><rect class="i-acc" x="96" y="8" width="48" height="16" rx="6"/><rect class="i-hi" x="62" y="49" width="116" height="16" rx="4" opacity=".55"/><rect class="i-line" x="66" y="37" width="108" height="8" rx="4"/><rect class="i-line" x="66" y="53" width="90" height="8" rx="4"/><rect class="i-line" x="66" y="71" width="100" height="8" rx="4"/><rect class="i-line" x="66" y="89" width="70" height="8" rx="4"/><rect class="i-line" x="66" y="107" width="94" height="8" rx="4"/></svg>
+    <h2>Welcome to Oracle ScriptCam</h2>
+    <p>Read your script while you record, without memorising a word. Start by pasting it. Put each line on its own row, or paste a full paragraph.</p>
   </div>
-  <h2>Plans and terms</h2>
-  <ul class="terms">
-    <li>Your first 7 days are free. You don’t need to pay to start.</li>
-    <li>After that, it costs $1 a month. You pay in cedis at checkout with mobile money, card or bank.</li>
-    <li>Each payment gives you 30 days. When they end, pay again to keep recording. If you pay early, your unused days carry over.</li>
-    <li>Right now, nothing renews automatically. You can stop any time by not paying again, and your access stays until the days you paid for run out.</li>
-    <li>Your videos stay on your phone. We never upload them, and we never save your scripts.</li>
-    <li>We keep your name, phone number, email and an encrypted password, only to run your account. We don’t sell your details.</li>
-  </ul>
-  <button class="big" id="go" type="button">Continue</button>
+  <div class="slide" hidden>
+    <svg viewBox="0 0 240 150" role="img" aria-label="Three ways to read: scroll, line, word"><rect class="i-card" x="12" y="14" width="64" height="100" rx="10"/><path class="i-acc" d="M44 24l-8 10h16z"/><rect class="i-line" x="22" y="50" width="44" height="6" rx="3"/><rect class="i-line" x="22" y="66" width="34" height="6" rx="3"/><rect class="i-line" x="22" y="82" width="44" height="6" rx="3"/><rect class="i-line" x="22" y="98" width="28" height="6" rx="3"/><rect class="i-card" x="88" y="14" width="64" height="100" rx="10"/><rect class="i-line" x="98" y="30" width="44" height="6" rx="3" opacity=".6"/><rect class="i-hi" x="94" y="46" width="52" height="18" rx="4"/><rect class="i-dark" x="100" y="52" width="40" height="6" rx="3"/><rect class="i-line" x="98" y="76" width="44" height="6" rx="3" opacity=".6"/><rect class="i-line" x="98" y="92" width="30" height="6" rx="3" opacity=".6"/><rect class="i-card" x="164" y="14" width="64" height="100" rx="10"/><rect class="i-line" x="174" y="40" width="14" height="8" rx="3"/><rect class="i-line" x="192" y="40" width="20" height="8" rx="3"/><rect class="i-hi" x="174" y="56" width="22" height="12" rx="3"/><rect class="i-line" x="200" y="58" width="14" height="8" rx="3"/><rect class="i-line" x="174" y="76" width="30" height="8" rx="3" opacity=".6"/><text class="i-t" x="44" y="134">Scroll</text><text class="i-t" x="120" y="134">Line</text><text class="i-t" x="196" y="134">Word</text></svg>
+    <h2>Pick how it reads</h2>
+    <p>Scrolling up like a classic teleprompter, one line at a time, or one word at a time. Set the pace that fits your voice.</p>
+  </div>
+  <div class="slide" hidden>
+    <svg viewBox="0 0 240 150" role="img" aria-label="A phone recording with the script on top"><rect class="i-card" x="80" y="4" width="80" height="142" rx="14"/><rect class="i-dark" x="86" y="12" width="68" height="126" rx="9"/><rect class="i-glass" x="91" y="18" width="58" height="30" rx="6"/><rect class="i-hi" x="97" y="25" width="46" height="5" rx="2.5"/><rect class="i-line" x="97" y="35" width="34" height="5" rx="2.5" opacity=".7"/><circle class="i-line" cx="120" cy="72" r="12"/><ellipse class="i-line" cx="120" cy="102" rx="21" ry="13"/><circle cx="120" cy="127" r="10" fill="none" stroke="#fff" stroke-width="2"/><circle class="i-rec" cx="120" cy="127" r="6.5"/></svg>
+    <h2>Record with confidence</h2>
+    <p>Your script floats over the camera and never shows in your video. Tap Record, look at the lens, and read naturally.</p>
+  </div>
+  <div class="slide" hidden>
+    <div class="price">
+      <div class="free">7 days free</div>
+      <div class="then">then $1 a month<span id="cediNote"></span></div>
+    </div>
+    <h2>Plans and terms</h2>
+    <ul class="terms">
+      <li>Your first 7 days are free. You don’t need to pay to start.</li>
+      <li>After that, it costs $1 a month. You pay in cedis at checkout with mobile money, card or bank.</li>
+      <li>Each payment gives you 30 days. When they end, pay again to keep recording. If you pay early, your unused days carry over.</li>
+      <li>Right now, nothing renews automatically. You can stop any time by not paying again, and your access stays until the days you paid for run out.</li>
+      <li>Your videos stay on your phone. We never upload them, and we never save your scripts.</li>
+      <li>We keep your name, phone number, email and an encrypted password, only to run your account. We don’t sell your details.</li>
+    </ul>
+  </div>
+  <div class="dots" id="dots"></div>
+  <div class="nav"><button class="ghost" id="wBack" type="button">Back</button><button id="wNext" type="button">Next</button></div>
+  <button class="link" id="skip" type="button">Skip</button>
 </div>
 
 <div class="wrap" id="setup" hidden>
@@ -182,7 +199,7 @@ function saveToken(t){token=t;try{localStorage.setItem("osc_token",t)}catch(e){}
 function digits(s){return s.replace(/[^\d]/g,"")}
 function daysLeft(d){return Math.max(0,Math.ceil((new Date(d)-Date.now())/864e5))}
 function enterApp(u,isNew){
-  me=u;$("auth").hidden=true;$("welcome").hidden=!isNew;$("setup").hidden=!!isNew;
+  me=u;$("auth").hidden=true;$("welcome").hidden=!isNew;$("setup").hidden=!!isNew;if(isNew){wShow(0)}
   $("hello").textContent="Hi, "+u.name.split(" ")[0]+". Paste a script and choose how it reads.";
   var b=$("banner");
   if(u.status==="trial"){b.textContent="Free trial: "+daysLeft(u.trialEndsAt)+" day(s) left.";$("pay").hidden=true}
@@ -217,8 +234,23 @@ $("out").onclick=function(){
   token=null;me=null;try{localStorage.removeItem("osc_token")}catch(e){}
   $("setup").hidden=true;$("welcome").hidden=true;$("auth").hidden=false;$("lPass").value="";$("tabIn").click();
 };
-$("go").onclick=function(){$("welcome").hidden=true;$("setup").hidden=false;window.scrollTo(0,0)};
-$("terms").onclick=function(){$("setup").hidden=true;$("welcome").hidden=false;window.scrollTo(0,0)};
+var wi=0,WN=4,tx=0;
+function wShow(i){
+  wi=Math.max(0,Math.min(WN-1,i));
+  document.querySelectorAll("#welcome .slide").forEach(function(el,k){el.hidden=k!==wi});
+  var d=$("dots");d.textContent="";
+  for(var k=0;k<WN;k++){var sp=document.createElement("span");sp.className=k===wi?"on":"";d.appendChild(sp)}
+  $("wBack").style.visibility=wi===0?"hidden":"visible";
+  $("wNext").textContent=wi===WN-1?"Start recording":"Next";
+  $("skip").hidden=wi===WN-1;
+}
+function closeWelcome(){$("welcome").hidden=true;$("setup").hidden=false;window.scrollTo(0,0)}
+$("wNext").onclick=function(){if(wi===WN-1){closeWelcome()}else{wShow(wi+1)}};
+$("wBack").onclick=function(){wShow(wi-1)};
+$("skip").onclick=closeWelcome;
+$("terms").onclick=function(){$("setup").hidden=true;$("welcome").hidden=false;wShow(WN-1);window.scrollTo(0,0)};
+$("welcome").addEventListener("touchstart",function(e){tx=e.changedTouches[0].clientX},{passive:true});
+$("welcome").addEventListener("touchend",function(e){var dx=e.changedTouches[0].clientX-tx;if(dx<-60&&wi<WN-1){wShow(wi+1)}else if(dx>60&&wi>0){wShow(wi-1)}},{passive:true});
 api("/api/config").then(function(c){if(c&&c.price){$("cediNote").textContent=" (GH₵"+c.price+" at checkout)"}});
 (async function(){
   if(!token){return}
